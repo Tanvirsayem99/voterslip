@@ -1,0 +1,291 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isVerifiedOwner(ownerId) {
+      return isVerified() && request.auth.uid == ownerId;
+    }
+
+    function hasWorkspace(ownerId) {
+      return exists(/databases/$(database)/documents/workspaces/$(ownerId));
+    }
+
+    function isHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function optStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- Validation Blueprints (verbatim limits from firebase-blueprint.json) ---
+    function isValidWorkspaceBrand(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'appName', 'primaryColor', 'accentColor',
+          'logoType', 'defaultLanguage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'appName', 'tagline', 'customDomain', 'primaryColor',
+          'accentColor', 'themePreset', 'logoType', 'logoIcon', 'logoUrl',
+          'supportPhone', 'supportEmail', 'footerText', 'hidePoweredBy',
+          'defaultLanguage', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == ownerId
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 80
+        && optStr(data, 'tagline', 160)
+        && optStr(data, 'customDomain', 120)
+        && isHexColor(data.primaryColor)
+        && isHexColor(data.accentColor)
+        && optStr(data, 'themePreset', 40)
+        && data.logoType in ['icon', 'custom']
+        && optStr(data, 'logoIcon', 40)
+        && optStr(data, 'logoUrl', 65000)
+        && optStr(data, 'supportPhone', 40)
+        && optStr(data, 'supportEmail', 120)
+        && optStr(data, 'footerText', 160)
+        && (!('hidePoweredBy' in data) || data.hidePoweredBy is bool)
+        && data.defaultLanguage in ['bn', 'en']
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 60
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 60;
+    }
+
+    function isValidSlipDesign(d) {
+      return d is map
+        && d.keys().hasOnly([
+          'headerColor', 'accentColor', 'cardBg', 'textColor',
+          'borderStyle', 'borderWidth', 'borderRadius', 'fontScale',
+          'photoShape', 'photoSize', 'headerAlign', 'customTitle',
+          'customFooterNote', 'showBarcode', 'showCutLine',
+          'showElectionDate', 'showCenterBox', 'showProfession'
+        ])
+        && (!('headerColor' in d) || (d.headerColor is string && (d.headerColor == '' || isHexColor(d.headerColor))))
+        && (!('accentColor' in d) || (d.accentColor is string && (d.accentColor == '' || isHexColor(d.accentColor))))
+        && (!('cardBg' in d) || isHexColor(d.cardBg))
+        && (!('textColor' in d) || isHexColor(d.textColor))
+        && (!('borderStyle' in d) || d.borderStyle in ['solid', 'dashed', 'double', 'none'])
+        && (!('borderWidth' in d) || (d.borderWidth is int && d.borderWidth >= 1 && d.borderWidth <= 3))
+        && (!('borderRadius' in d) || d.borderRadius in ['none', 'sm', 'md'])
+        && (!('fontScale' in d) || d.fontScale in ['sm', 'md', 'lg'])
+        && (!('photoShape' in d) || d.photoShape in ['rounded', 'circle', 'square'])
+        && (!('photoSize' in d) || d.photoSize in ['sm', 'md', 'lg'])
+        && (!('headerAlign' in d) || d.headerAlign in ['split', 'center', 'left'])
+        && optStr(d, 'customTitle', 80)
+        && optStr(d, 'customFooterNote', 120)
+        && (!('showBarcode' in d) || d.showBarcode is bool)
+        && (!('showCutLine' in d) || d.showCutLine is bool)
+        && (!('showElectionDate' in d) || d.showElectionDate is bool)
+        && (!('showCenterBox' in d) || d.showCenterBox is bool)
+        && (!('showProfession' in d) || d.showProfession is bool);
+    }
+
+    function isValidCandidateProfile(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'designation', 'electionType',
+          'symbolName', 'slipTemplate', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'designation', 'electionType', 'areaTitle',
+          'wardNo', 'symbolKey', 'symbolName', 'customSymbolUrl', 'photoUrl',
+          'electionDate', 'pollingCenterDefault', 'slogan', 'slipTemplate',
+          'slipDesign',
+          'showPhotoOnSlip', 'showSymbolOnSlip', 'showParentsOnSlip',
+          'showDobOnSlip', 'showAddressOnSlip', 'showSloganOnSlip',
+          'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == ownerId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 100
+        && data.electionType in ['chairman', 'member', 'reserved_member', 'councilor']
+        && optStr(data, 'areaTitle', 120)
+        && optStr(data, 'wardNo', 40)
+        && optStr(data, 'symbolKey', 40)
+        && data.symbolName is string && data.symbolName.size() >= 1 && data.symbolName.size() <= 60
+        && optStr(data, 'customSymbolUrl', 65000)
+        && optStr(data, 'photoUrl', 65000)
+        && optStr(data, 'electionDate', 60)
+        && optStr(data, 'pollingCenterDefault', 160)
+        && optStr(data, 'slogan', 200)
+        && data.slipTemplate in ['classic', 'compact', 'modern', 'heritage', 'ticket', 'spotlight', 'minimal', 'ribbon']
+        && (!('slipDesign' in data) || isValidSlipDesign(data.slipDesign))
+        && (!('showPhotoOnSlip' in data) || data.showPhotoOnSlip is bool)
+        && (!('showSymbolOnSlip' in data) || data.showSymbolOnSlip is bool)
+        && (!('showParentsOnSlip' in data) || data.showParentsOnSlip is bool)
+        && (!('showDobOnSlip' in data) || data.showDobOnSlip is bool)
+        && (!('showAddressOnSlip' in data) || data.showAddressOnSlip is bool)
+        && (!('showSloganOnSlip' in data) || data.showSloganOnSlip is bool)
+        && data.isActive is bool
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 60
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 60;
+    }
+
+    function isValidVoter(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'serialNo', 'voterNo', 'name', 'gender',
+          'ward', 'area', 'printCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'serialNo', 'voterNo', 'name', 'fatherOrHusband',
+          'motherName', 'gender', 'dob', 'age', 'profession', 'ward', 'area',
+          'holdingAddress', 'pollingCenter', 'boothNo', 'phone', 'notes',
+          'printCount', 'lastPrintedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == ownerId
+        && data.serialNo is int && data.serialNo >= 1 && data.serialNo <= 9999999
+        && data.voterNo is string && data.voterNo.size() >= 1 && data.voterNo.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && optStr(data, 'fatherOrHusband', 120)
+        && optStr(data, 'motherName', 120)
+        && data.gender in ['male', 'female', 'other']
+        && optStr(data, 'dob', 30)
+        && (!('age' in data) || (data.age is int && data.age >= 0 && data.age <= 130))
+        && optStr(data, 'profession', 80)
+        && data.ward is string && data.ward.size() >= 1 && data.ward.size() <= 40
+        && data.area is string && data.area.size() >= 1 && data.area.size() <= 120
+        && optStr(data, 'holdingAddress', 200)
+        && optStr(data, 'pollingCenter', 180)
+        && optStr(data, 'boothNo', 40)
+        && optStr(data, 'phone', 30)
+        && optStr(data, 'notes', 300)
+        && data.printCount is int && data.printCount >= 0 && data.printCount <= 10000
+        && optStr(data, 'lastPrintedAt', 60)
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 60
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 60;
+    }
+
+    function isValidPrintLog(data, ownerId) {
+      return data.keys().hasAll([
+          'ownerId', 'mode', 'voterCount', 'summaryLabel', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'candidateId', 'mode', 'voterCount', 'summaryLabel', 'createdAt'
+        ])
+        && data.ownerId == ownerId
+        && optStr(data, 'candidateId', 128)
+        && data.mode in ['pos58', 'pdf58', 'pdfA4', 'printA4']
+        && data.voterCount is int && data.voterCount >= 1 && data.voterCount <= 500
+        && data.summaryLabel is string && data.summaryLabel.size() >= 1 && data.summaryLabel.size() <= 160
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 60;
+    }
+
+    // --- Collection Match Blocks ---
+    match /workspaces/{ownerId} {
+      allow get: if isValidId(ownerId) && isOwner(ownerId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(ownerId)
+        && isValidId(ownerId)
+        && isValidWorkspaceBrand(incoming(), ownerId);
+      allow update: if isVerifiedOwner(ownerId)
+        && isValidId(ownerId)
+        && isValidWorkspaceBrand(incoming(), ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'appName', 'tagline', 'customDomain', 'primaryColor', 'accentColor',
+          'themePreset', 'logoType', 'logoIcon', 'logoUrl', 'supportPhone',
+          'supportEmail', 'footerText', 'hidePoweredBy', 'defaultLanguage', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /candidates/{candidateId} {
+        allow get: if isValidId(ownerId) && isValidId(candidateId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId);
+        allow create: if isVerifiedOwner(ownerId)
+          && isValidId(ownerId)
+          && isValidId(candidateId)
+          && isValidCandidateProfile(incoming(), ownerId)
+          && (hasWorkspace(ownerId) || existsAfter(/databases/$(database)/documents/workspaces/$(ownerId)));
+        allow update: if isVerifiedOwner(ownerId)
+          && isValidId(ownerId)
+          && isValidId(candidateId)
+          && isValidCandidateProfile(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'designation', 'electionType', 'areaTitle', 'wardNo',
+              'symbolKey', 'symbolName', 'customSymbolUrl', 'photoUrl',
+              'electionDate', 'pollingCenterDefault', 'slogan', 'slipTemplate',
+              'slipDesign',
+              'showPhotoOnSlip', 'showSymbolOnSlip', 'showParentsOnSlip',
+              'showDobOnSlip', 'showAddressOnSlip', 'showSloganOnSlip',
+              'isActive', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt'])
+          );
+        allow delete: if isVerifiedOwner(ownerId) && isValidId(ownerId) && isValidId(candidateId);
+      }
+
+      match /voters/{voterId} {
+        allow get: if isValidId(ownerId) && isValidId(voterId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId);
+        allow create: if isVerifiedOwner(ownerId)
+          && isValidId(ownerId)
+          && isValidId(voterId)
+          && isValidVoter(incoming(), ownerId)
+          && hasWorkspace(ownerId);
+        allow update: if isVerifiedOwner(ownerId)
+          && isValidId(ownerId)
+          && isValidId(voterId)
+          && isValidVoter(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'serialNo', 'voterNo', 'name', 'fatherOrHusband', 'motherName',
+              'gender', 'dob', 'age', 'profession', 'ward', 'area',
+              'holdingAddress', 'pollingCenter', 'boothNo', 'phone', 'notes',
+              'printCount', 'lastPrintedAt', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'printCount', 'lastPrintedAt', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedOwner(ownerId) && isValidId(ownerId) && isValidId(voterId);
+      }
+
+      match /printLogs/{logId} {
+        allow get: if isValidId(ownerId) && isValidId(logId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId);
+        allow create: if isVerifiedOwner(ownerId)
+          && isValidId(ownerId)
+          && isValidId(logId)
+          && isValidPrintLog(incoming(), ownerId)
+          && hasWorkspace(ownerId);
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

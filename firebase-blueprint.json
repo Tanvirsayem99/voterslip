@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "WorkspaceBrand": {
+      "title": "WorkspaceBrand",
+      "description": "White-label branding and domain configuration for a campaign or reseller workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "appName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "customDomain": { "type": "string", "maxLength": 120 },
+        "primaryColor": { "type": "string", "minLength": 4, "maxLength": 9, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "accentColor": { "type": "string", "minLength": 4, "maxLength": 9, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "themePreset": { "type": "string", "maxLength": 40 },
+        "logoType": { "type": "string", "enum": ["icon", "custom"] },
+        "logoIcon": { "type": "string", "maxLength": 40 },
+        "logoUrl": { "type": "string", "maxLength": 65000 },
+        "supportPhone": { "type": "string", "maxLength": 40 },
+        "supportEmail": { "type": "string", "maxLength": 120 },
+        "footerText": { "type": "string", "maxLength": 160 },
+        "hidePoweredBy": { "type": "boolean" },
+        "defaultLanguage": { "type": "string", "enum": ["bn", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "appName",
+        "primaryColor",
+        "accentColor",
+        "logoType",
+        "defaultLanguage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CandidateProfile": {
+      "title": "CandidateProfile",
+      "description": "Election candidate profile displayed on voter slips and PDF exports.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "designation": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "electionType": { "type": "string", "enum": ["chairman", "member", "reserved_member", "councilor"] },
+        "areaTitle": { "type": "string", "maxLength": 120 },
+        "wardNo": { "type": "string", "maxLength": 40 },
+        "symbolKey": { "type": "string", "maxLength": 40 },
+        "symbolName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "customSymbolUrl": { "type": "string", "maxLength": 65000 },
+        "photoUrl": { "type": "string", "maxLength": 65000 },
+        "electionDate": { "type": "string", "maxLength": 60 },
+        "pollingCenterDefault": { "type": "string", "maxLength": 160 },
+        "slogan": { "type": "string", "maxLength": 200 },
+        "slipTemplate": { "type": "string", "enum": ["classic", "compact", "modern", "heritage", "ticket", "spotlight", "minimal", "ribbon"] },
+        "slipDesign": { "type": "object", "description": "Custom visual style overrides for voter slips." },
+        "showPhotoOnSlip": { "type": "boolean" },
+        "showSymbolOnSlip": { "type": "boolean" },
+        "showParentsOnSlip": { "type": "boolean" },
+        "showDobOnSlip": { "type": "boolean" },
+        "showAddressOnSlip": { "type": "boolean" },
+        "showSloganOnSlip": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "designation",
+        "electionType",
+        "symbolName",
+        "slipTemplate",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Voter": {
+      "title": "Voter",
+      "description": "Individual voter record with ward, area, polling center, and slip print tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "serialNo": { "type": "integer" },
+        "voterNo": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fatherOrHusband": { "type": "string", "maxLength": 120 },
+        "motherName": { "type": "string", "maxLength": 120 },
+        "gender": { "type": "string", "enum": ["male", "female", "other"] },
+        "dob": { "type": "string", "maxLength": 30 },
+        "age": { "type": "integer" },
+        "profession": { "type": "string", "maxLength": 80 },
+        "ward": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "area": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "holdingAddress": { "type": "string", "maxLength": 200 },
+        "pollingCenter": { "type": "string", "maxLength": 180 },
+        "boothNo": { "type": "string", "maxLength": 40 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "printCount": { "type": "integer" },
+        "lastPrintedAt": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "serialNo",
+        "voterNo",
+        "name",
+        "gender",
+        "ward",
+        "area",
+        "printCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrintLog": {
+      "title": "PrintLog",
+      "description": "Audit log of printed voter slips and exported PDFs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "candidateId": { "type": "string", "maxLength": 128 },
+        "mode": { "type": "string", "enum": ["pos58", "pdf58", "pdfA4", "printA4"] },
+        "voterCount": { "type": "integer" },
+        "summaryLabel": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mode", "voterCount", "summaryLabel", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{ownerId}": {
+      "schema": { "$ref": "#/entities/WorkspaceBrand" },
+      "description": "Owner-scoped white-label branding and domain settings."
+    },
+    "/workspaces/{ownerId}/candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/CandidateProfile" },
+      "description": "Candidate profiles belonging to the workspace owner."
+    },
+    "/workspaces/{ownerId}/voters/{voterId}": {
+      "schema": { "$ref": "#/entities/Voter" },
+      "description": "Voter registry records belonging to the workspace owner."
+    },
+    "/workspaces/{ownerId}/printLogs/{logId}": {
+      "schema": { "$ref": "#/entities/PrintLog" },
+      "description": "History of printed voter slips and PDF exports."
+    }
+  }
+}

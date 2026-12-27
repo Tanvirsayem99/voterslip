@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+:root {
+  --brand-primary: #0f5c4d;
+  --brand-primary-hover: #0b463b;
+  --brand-primary-soft: #eaf3f1;
+  --brand-accent: #b45309;
+  --brand-accent-soft: #fef3e7;
+  --brand-on-primary: #ffffff;
+  --surface-canvas: #f6f7f9;
+  --surface-card: #ffffff;
+  --surface-subtle: #f1f3f6;
+  --border-hairline: #e4e7ec;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+}
+
+@theme inline {
+  --font-sans: "Hind Siliguri", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Hind Siliguri", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: "Hind Siliguri", "Plus Jakarta Sans", system-ui, sans-serif;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.brand-btn {
+  background-color: var(--brand-primary);
+  color: var(--brand-on-primary);
+}
+.brand-btn:hover {
+  background-color: var(--brand-primary-hover);
+}
+.brand-soft-bg {
+  background-color: var(--brand-primary-soft);
+  color: var(--brand-primary);
+}
+.brand-text {
+  color: var(--brand-primary);
+}
+.brand-border {
+  border-color: var(--brand-primary);
+}
+.brand-accent-text {
+  color: var(--brand-accent);
+}
+.brand-accent-bg {
+  background-color: var(--brand-accent-soft);
+  color: var(--brand-accent);
+}
+
+/* Smooth print architecture for 58mm POS thermal slips and A4 batch sheets */
+.print-only-container {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-container {
+    display: block !important;
+    width: 100% !important;
+    background: #ffffff !important;
+  }
+
+  body.print-mode-58mm {
+    width: 58mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.print-mode-58mm .pos-58mm-slip {
+    width: 54mm !important;
+    margin: 0 auto !important;
+    padding: 2mm 1mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  body.print-mode-a4 {
+    width: 210mm !important;
+    margin: 0 !important;
+    padding: 8mm !important;
+  }
+
+  body.print-mode-a4 .a4-slip-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6mm !important;
+  }
+
+  body.print-mode-a4 .a4-slip-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #111827 !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Crisp custom scrollbars for high-density data tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}

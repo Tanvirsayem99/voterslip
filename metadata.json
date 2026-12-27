@@ -1,0 +1,6 @@
+{
+  "name": "VoterSlip Studio — White-Label Voter Management",
+  "description": "White-label voter management and voter slip printing platform for Chairman, UP Member, Reserved Women Member, and Councilor candidates. Customize logos, color schemes, custom domains, candidate symbols, 58mm POS thermal slips, PDF exports, and voter analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
